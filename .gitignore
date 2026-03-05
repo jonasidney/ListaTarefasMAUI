@@ -1,0 +1,18 @@
+# Arquivos de Build
+[Bb]in/
+[Oo]bj/
+
+# Arquivos do Visual Studio
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Cache do .NET
+.razor-recovery/
+project.lock.json
+project.fragment.lock.json
+
+# macOS (se alguém abrir o projeto num Mac)
+.DS_Store
