@@ -11,7 +11,7 @@ using Microsoft.Maui.Storage;
 public class MainViewModel : INotifyPropertyChanged
 {
     public ObservableCollection<Tarefa> Tarefas { get; set; }
-    public ObservableCollection<Tarefa> TarefasFiltradas {get; set;}
+    public ObservableCollection<Tarefa> TarefasFiltradas { get; set; }
 
     private string _filtro;
     public string Filtro
@@ -49,6 +49,9 @@ public class MainViewModel : INotifyPropertyChanged
     public ICommand AdicionarTarefaCommand { get; }
     public ICommand FiltrarTarefaCommand { get; }
     public ICommand RemoverTarefaCommand { get; }
+    public ICommand ReordenarTarefasCommand { get; }
+    public ICommand MoveUpCommand { get; }
+    public ICommand MoveDownCommand { get; }
 
     public MainViewModel()
     {
@@ -58,18 +61,24 @@ public class MainViewModel : INotifyPropertyChanged
         CarregarTarefas();
 
         AdicionarTarefaCommand = new Command(ExecutarAdicionarTarefa);
-        
+
         FiltrarTarefaCommand = new Command(ExecutarFiltrarTarefa);
 
         RemoverTarefaCommand = new Command<Tarefa>(ExecutarRemoverTarefa);
+
+        ReordenarTarefasCommand = new Command<(Tarefa from, Tarefa to)>(ExecutarReordenarTarefas);
+
+        MoveUpCommand = new Command<Tarefa>(ExecutarMoveUp);
+
+        MoveDownCommand = new Command<Tarefa>(ExecutarMoveDown);
     }
-    
+
     private void ExecutarAdicionarTarefa()
-    {    
+    {
         if (!string.IsNullOrWhiteSpace(NovaTarefa))
         {
             var nova = new Tarefa
-            { 
+            {
                 Nome = NovaTarefa,
                 Prioridade = PrioridadeSelecionada,
                 DataCriacao = DateTime.Now
@@ -78,14 +87,14 @@ public class MainViewModel : INotifyPropertyChanged
             nova.PropertyChanged += (s, e) => SalvarTarefas();
 
             Tarefas.Add(nova);
-            
+
             NovaTarefa = string.Empty;
             PrioridadeSelecionada = "M";
 
             ExecutarFiltrarTarefa();
             SalvarTarefas();
         }
-        
+
     }
 
     private void ExecutarFiltrarTarefa()
@@ -113,9 +122,62 @@ public class MainViewModel : INotifyPropertyChanged
         if (tarefaParaRemover != null)
         {
             Tarefas.Remove(tarefaParaRemover);
-            
+
             SalvarTarefas();
 
+            ExecutarFiltrarTarefa();
+        }
+    }
+
+    private void ExecutarReordenarTarefas((Tarefa from, Tarefa to) args)
+    {
+        var (fromTarefa, toTarefa) = args;
+
+        if (fromTarefa != null && toTarefa != null && fromTarefa != toTarefa)
+        {
+            int fromIndex = Tarefas.IndexOf(fromTarefa);
+            int toIndex = Tarefas.IndexOf(toTarefa);
+
+            if (fromIndex >= 0 && toIndex >= 0)
+            {
+                Tarefas.RemoveAt(fromIndex);
+
+                // Ajustar índice se necessário
+                int insertIndex = fromIndex < toIndex ? toIndex - 1 : toIndex;
+                Tarefas.Insert(insertIndex, fromTarefa);
+
+                SalvarTarefas();
+                ExecutarFiltrarTarefa();
+            }
+        }
+    }
+
+    private void ExecutarMoveUp(Tarefa tarefa)
+    {
+        if (tarefa == null) return;
+
+        int index = Tarefas.IndexOf(tarefa);
+        if (index > 0)
+        {
+            Tarefas.RemoveAt(index);
+            Tarefas.Insert(index - 1, tarefa);
+
+            SalvarTarefas();
+            ExecutarFiltrarTarefa();
+        }
+    }
+
+    private void ExecutarMoveDown(Tarefa tarefa)
+    {
+        if (tarefa == null) return;
+
+        int index = Tarefas.IndexOf(tarefa);
+        if (index < Tarefas.Count - 1)
+        {
+            Tarefas.RemoveAt(index);
+            Tarefas.Insert(index + 1, tarefa);
+
+            SalvarTarefas();
             ExecutarFiltrarTarefa();
         }
     }
@@ -143,7 +205,7 @@ public class MainViewModel : INotifyPropertyChanged
                     tarefa.PropertyChanged += (s, e) => SalvarTarefas();
                     Tarefas.Add(tarefa);
                 }
-                
+
                 ExecutarAtualizarListaTarefa(Tarefas);
             }
 
@@ -157,7 +219,7 @@ public class MainViewModel : INotifyPropertyChanged
     }
 
     public event PropertyChangedEventHandler PropertyChanged;
-    protected void OnPropertyChanged([System.Runtime.CompilerServices.CallerMemberName] string prop = null) 
+    protected void OnPropertyChanged([System.Runtime.CompilerServices.CallerMemberName] string prop = null)
     => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(prop));
-    
+
 }

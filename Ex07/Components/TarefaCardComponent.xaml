@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="Ex07.Components.TarefaCardComponent"
+             xmlns:local="clr-namespace:Ex07.Components"
+             xmlns:models="clr-namespace:Ex07.Models"
+             x:DataType="models:Tarefa">
+
+    <Grid x:Name="SwipeContainer"
+            RowDefinitions="Auto"
+            Padding="0">
+
+        <!-- Frame principal com conteúdo da tarefa -->
+        <Frame Grid.Row="0"
+               BorderColor="#E1E1E1"
+               Margin="0,5"
+               Padding="10"
+               HasShadow="True"
+               x:Name="TarefaFrame"
+               BackgroundColor="White">
+
+            <Frame.GestureRecognizers>
+                <DragGestureRecognizer/>
+                <SwipeGestureRecognizer Direction="Left"
+                        Command="{Binding RevealActionsCommand, Source={RelativeSource AncestorType={x:Type local:TarefaCardComponent}}}"/>
+                <SwipeGestureRecognizer Direction="Right"
+                        Command="{Binding HideActionsCommand, Source={RelativeSource AncestorType={x:Type local:TarefaCardComponent}}}"/>
+            </Frame.GestureRecognizers>
+
+            <Grid ColumnDefinitions="Auto, *"
+                  RowDefinitions="Auto, Auto"
+                  ColumnSpacing="10">
+
+                <!-- CheckBox -->
+                <CheckBox Grid.Column="0"
+                          Grid.RowSpan="2"
+                          IsChecked="{Binding Concluida, Mode=TwoWay}"
+                          Color="#512BD4"/>
+
+                <!-- Texto da Tarefa -->
+                <Label Grid.Column="1"
+                       Grid.Row="0"
+                       Text="{Binding Nome}"
+                       FontSize="17"
+                       FontAttributes="Bold"
+                       VerticalOptions="Center">
+                    <Label.Triggers>
+                        <DataTrigger TargetType="Label"
+                                     Binding="{Binding Concluida}"
+                                     Value="True">
+                            <Setter Property="TextColor"
+                                    Value="Gray"/>
+                            <Setter Property="FontAttributes"
+                                    Value="Italic"/>
+                            <Setter Property="TextDecorations"
+                                    Value="Strikethrough"/>
+                        </DataTrigger>
+                    </Label.Triggers>
+                </Label>
+
+                <!-- Data e Hora -->
+                <Label Grid.Column="1"
+                       Grid.Row="1"
+                       FontSize="11"
+                       TextColor="Gray">
+                    <Label.Text>
+                        <MultiBinding StringFormat="Criado em: {0:dd/MM/yyyy HH:mm} | Prio: {1}">
+                            <Binding Path="DataCriacao"/>
+                            <Binding Path="Prioridade"/>
+                        </MultiBinding>
+                    </Label.Text>
+                    <Label.Triggers>
+                        <DataTrigger TargetType="Label"
+                                     Binding="{Binding Concluida}"
+                                     Value="True">
+                            <Setter Property="Text"
+                                    Value="{Binding DataConclusao, StringFormat='Concluído em: {0:dd/MM HH:mm}'}"/>
+                            <Setter Property="TextColor"
+                                    Value="Green"/>
+                        </DataTrigger>
+                    </Label.Triggers>
+                </Label>
+            </Grid>
+        </Frame>
+
+        <!-- Botões de ação ocultos para serem revelados pelo swipe -->
+        <Grid Grid.Row="0"
+              ColumnDefinitions="Auto, Auto, Auto"
+              ColumnSpacing="5"
+              Padding="10"
+              VerticalOptions="Center"
+              HorizontalOptions="End"
+              x:Name="ActionsPanel"
+              IsVisible="False">
+
+            <!-- Mover para Cima -->
+            <Button Grid.Column="0"
+                    Text="↑"
+                    BackgroundColor="#E8F4F8"
+                    TextColor="#0066CC"
+                    FontSize="16"
+                    WidthRequest="40"
+                    HeightRequest="40"
+                    CornerRadius="20"
+                    Padding="0"
+                    Command="{Binding MoveUpCommand, Source={RelativeSource AncestorType={x:Type local:TarefaCardComponent}}}"
+                    CommandParameter="{Binding .}"/>
+
+            <!-- Mover para Baixo -->
+            <Button Grid.Column="1"
+                    Text="↓"
+                    BackgroundColor="#E8F4F8"
+                    TextColor="#0066CC"
+                    FontSize="16"
+                    WidthRequest="40"
+                    HeightRequest="40"
+                    CornerRadius="20"
+                    Padding="0"
+                    Command="{Binding MoveDownCommand, Source={RelativeSource AncestorType={x:Type local:TarefaCardComponent}}}"
+                    CommandParameter="{Binding .}"/>
+
+            <!-- Deletar -->
+            <Button Grid.Column="2"
+                    Text="🗑"
+                    BackgroundColor="#FFEBEE"
+                    TextColor="#D32F2F"
+                    FontSize="16"
+                    WidthRequest="40"
+                    HeightRequest="40"
+                    CornerRadius="20"
+                    Padding="0"
+                    Command="{Binding DeleteCommand, Source={RelativeSource AncestorType={x:Type local:TarefaCardComponent}}}"
+                    CommandParameter="{Binding .}"/>
+        </Grid>
+    </Grid>
+
+</ContentView>
