@@ -1,156 +1,93 @@
 using Ex07.Models;
-using Microsoft.Maui.Controls;
+using System.Windows.Input;
 
 namespace Ex07.Components;
 
 public partial class TarefaCardComponent : ContentView
 {
     public static readonly BindableProperty DeleteCommandProperty =
-        BindableProperty.Create(
-            nameof(DeleteCommand),
-            typeof(Command<Tarefa>),
-            typeof(TarefaCardComponent),
-            null);
+        BindableProperty.Create(nameof(DeleteCommand), typeof(ICommand), typeof(TarefaCardComponent));
 
-    public static readonly BindableProperty ReorderCommandProperty =
-        BindableProperty.Create(
-            nameof(ReorderCommand),
-            typeof(Command<(Tarefa from, Tarefa to)>),
-            typeof(TarefaCardComponent),
-            null);
-
-    public static readonly BindableProperty MoveUpCommandProperty =
-        BindableProperty.Create(
-            nameof(MoveUpCommand),
-            typeof(Command<Tarefa>),
-            typeof(TarefaCardComponent),
-            null);
-
-    public static readonly BindableProperty MoveDownCommandProperty =
-        BindableProperty.Create(
-            nameof(MoveDownCommand),
-            typeof(Command<Tarefa>),
-            typeof(TarefaCardComponent),
-            null);
-
-    public Command<Tarefa> DeleteCommand
+    public ICommand DeleteCommand
     {
-        get => (Command<Tarefa>)GetValue(DeleteCommandProperty);
+        get => (ICommand)GetValue(DeleteCommandProperty);
         set => SetValue(DeleteCommandProperty, value);
     }
+    
+    // Propriedade para o comando de reordenação que será exposto ao container pai
+    public static readonly BindableProperty ReorderCommandProperty =
+        BindableProperty.Create(nameof(ReorderCommand), typeof(ICommand), typeof(TarefaCardComponent));
 
-    public Command<(Tarefa from, Tarefa to)> ReorderCommand
+    public ICommand ReorderCommand
     {
-        get => (Command<(Tarefa from, Tarefa to)>)GetValue(ReorderCommandProperty);
+        get => (ICommand)GetValue(ReorderCommandProperty);
         set => SetValue(ReorderCommandProperty, value);
     }
 
-    public Command<Tarefa> MoveUpCommand
-    {
-        get => (Command<Tarefa>)GetValue(MoveUpCommandProperty);
-        set => SetValue(MoveUpCommandProperty, value);
-    }
 
-    public Command<Tarefa> MoveDownCommand
-    {
-        get => (Command<Tarefa>)GetValue(MoveDownCommandProperty);
-        set => SetValue(MoveDownCommandProperty, value);
-    }
-
-    public Command RevealActionsCommand { get; private set; }
-    public Command HideActionsCommand { get; private set; }
-
-    private Tarefa? _dragSource;
-    public static Tarefa? CurrentDragSource { get; set; }
-    private bool _actionsVisible = false;
+    private const uint AnimationDuration = 250;
+    private bool _isSwipeOpen = false;
 
     public TarefaCardComponent()
     {
         InitializeComponent();
-
-        RevealActionsCommand = new Command(async () => await RevealActions());
-        HideActionsCommand = new Command(async () => await HideActions());
-    }
-
-    protected override void OnHandlerChanged()
-    {
-        base.OnHandlerChanged();
-
-        // Configurar drag gesture
-        var dragGesture = new DragGestureRecognizer();
-        dragGesture.DragStarting += OnDragStarting;
-        dragGesture.DropCompleted += OnDropCompleted;
-
-        TarefaFrame.GestureRecognizers.Clear();
-        TarefaFrame.GestureRecognizers.Add(dragGesture);
-
-        // Adicionar drop gesture também para capturar drop
+        
+        // Adiciona um manipulador de Drop para o próprio card
         var dropGesture = new DropGestureRecognizer();
         dropGesture.Drop += OnDrop;
-        TarefaFrame.GestureRecognizers.Add(dropGesture);
-
-        // Adicionar swipe gestures
-        var swipeLeft = new SwipeGestureRecognizer { Direction = SwipeDirection.Left };
-        swipeLeft.Swiped += async (s, e) => await RevealActions();
-        TarefaFrame.GestureRecognizers.Add(swipeLeft);
-
-        var swipeRight = new SwipeGestureRecognizer { Direction = SwipeDirection.Right };
-        swipeRight.Swiped += async (s, e) => await HideActions();
-        TarefaFrame.GestureRecognizers.Add(swipeRight);
+        CardContent.GestureRecognizers.Add(dropGesture);
     }
 
-    private async Task RevealActions()
+    private async void OnSwipeLeft(object? sender, SwipedEventArgs e)
     {
-        if (!_actionsVisible)
-        {
-            ActionsPanel.IsVisible = true;
-            await ActionsPanel.FadeTo(1, 250, Easing.CubicOut);
-            _actionsVisible = true;
-        }
+        if (_isSwipeOpen) return;
+        await OpenSwipe();
     }
 
-    private async Task HideActions()
+    private async void OnSwipeRight(object? sender, SwipedEventArgs e)
     {
-        if (_actionsVisible)
-        {
-            await ActionsPanel.FadeTo(0, 250, Easing.CubicIn);
-            ActionsPanel.IsVisible = false;
-            _actionsVisible = false;
-        }
+        if (!_isSwipeOpen) return;
+        await CloseSwipe();
+    }
+
+    private async Task OpenSwipe()
+    {
+        await CardContent.TranslateTo(-80, 0, AnimationDuration, Easing.CubicOut);
+        _isSwipeOpen = true;
+    }
+
+    private async Task CloseSwipe()
+    {
+        await CardContent.TranslateTo(0, 0, AnimationDuration, Easing.CubicIn);
+        _isSwipeOpen = false;
     }
 
     private void OnDragStarting(object? sender, DragStartingEventArgs e)
     {
-        _dragSource = BindingContext as Tarefa;
-        CurrentDragSource = _dragSource;
-        if (_dragSource != null)
+        if (BindingContext is Tarefa tarefa)
         {
-            // Visual feedback: reduz opacidade
-            Opacity = 0.6;
-            Scale = 0.98;
+            e.Data.Properties.Add("Tarefa", tarefa);
+            Opacity = 0.6; // Feedback visual
         }
     }
 
     private void OnDropCompleted(object? sender, DropCompletedEventArgs e)
     {
-        // Restaurar visual
-        Opacity = 1.0;
-        Scale = 1.0;
+        Opacity = 1.0; // Restaura a aparência
     }
-
+    
     private void OnDrop(object? sender, DropEventArgs e)
     {
+        // Pega a tarefa que foi arrastada
+        var draggedTarefa = e.Data.Properties["Tarefa"] as Tarefa;
+
+        // Pega a tarefa sobre a qual o item foi solto
         var targetTarefa = BindingContext as Tarefa;
 
-        if (CurrentDragSource != null && targetTarefa != null && CurrentDragSource != targetTarefa)
+        if (draggedTarefa != null && targetTarefa != null && draggedTarefa != targetTarefa)
         {
-            // Invocar o comando de reordenação
-            ReorderCommand?.Execute((CurrentDragSource, targetTarefa));
-            CurrentDragSource = null;
+            // Invoca o comando de reordenação no ViewModel pai
+            ReorderCommand?.Execute((draggedTarefa, targetTarefa));
         }
-
-        // Restaurar visual
-        Opacity = 1.0;
-        Scale = 1.0;
     }
 }

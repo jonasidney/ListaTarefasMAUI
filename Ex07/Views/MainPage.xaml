@@ -78,9 +78,7 @@
                     <DataTemplate x:DataType="models:Tarefa">
                         <components:TarefaCardComponent
                             DeleteCommand="{Binding Source={RelativeSource AncestorType={x:Type viewmodels:MainViewModel}}, Path=RemoverTarefaCommand}"
-                            ReorderCommand="{Binding Source={RelativeSource AncestorType={x:Type viewmodels:MainViewModel}}, Path=ReordenarTarefasCommand}"
-                            MoveUpCommand="{Binding Source={RelativeSource AncestorType={x:Type viewmodels:MainViewModel}}, Path=MoveUpCommand}"
-                            MoveDownCommand="{Binding Source={RelativeSource AncestorType={x:Type viewmodels:MainViewModel}}, Path=MoveDownCommand}"/>
+                            ReorderCommand="{Binding Source={RelativeSource AncestorType={x:Type viewmodels:MainViewModel}}, Path=ReordenarTarefasCommand}"/>
                     </DataTemplate>
                 </CollectionView.ItemTemplate>
             </CollectionView>
