@@ -1,4 +1,4 @@
-namespace Ex07.ViewModels;
+﻿namespace Ex07.ViewModels;
 
 using Ex07.Models;
 using System.Collections.ObjectModel;
@@ -13,7 +13,7 @@ public class MainViewModel : INotifyPropertyChanged
     public ObservableCollection<Tarefa> Tarefas { get; set; }
     public ObservableCollection<Tarefa> TarefasFiltradas { get; set; }
 
-    private string _filtro;
+    private string _filtro = string.Empty;
     public string Filtro
     {
         get => _filtro;
@@ -24,6 +24,7 @@ public class MainViewModel : INotifyPropertyChanged
             ExecutarFiltrarTarefa();
         }
     }
+
     private string _novaTarefa = string.Empty;
     public string NovaTarefa
     {
@@ -61,125 +62,149 @@ public class MainViewModel : INotifyPropertyChanged
         CarregarTarefas();
 
         AdicionarTarefaCommand = new Command(ExecutarAdicionarTarefa);
-
         FiltrarTarefaCommand = new Command(ExecutarFiltrarTarefa);
-
         RemoverTarefaCommand = new Command<Tarefa>(ExecutarRemoverTarefa);
-
         ReordenarTarefasCommand = new Command<(Tarefa from, Tarefa to)>(ExecutarReordenarTarefas);
-
         MoveUpCommand = new Command<Tarefa>(ExecutarMoveUp);
-
         MoveDownCommand = new Command<Tarefa>(ExecutarMoveDown);
     }
 
     private void ExecutarAdicionarTarefa()
     {
-        if (!string.IsNullOrWhiteSpace(NovaTarefa))
+        if (string.IsNullOrWhiteSpace(NovaTarefa))
         {
-            var nova = new Tarefa
-            {
-                Nome = NovaTarefa,
-                Prioridade = PrioridadeSelecionada,
-                DataCriacao = DateTime.Now
-            };
-            // 1. Assina o evento de mudança de propriedade da tarefa para salvar as mudanças automaticamente
-            nova.PropertyChanged += (s, e) => SalvarTarefas();
-
-            Tarefas.Add(nova);
-
-            NovaTarefa = string.Empty;
-            PrioridadeSelecionada = "M";
-
-            ExecutarFiltrarTarefa();
-            SalvarTarefas();
+            return;
         }
 
+        var nova = new Tarefa
+        {
+            Nome = NovaTarefa,
+            Prioridade = PrioridadeSelecionada,
+            DataCriacao = DateTime.Now
+        };
+
+        // Salva automaticamente quando propriedades da tarefa mudarem.
+        nova.PropertyChanged += (s, e) => SalvarTarefas();
+
+        Tarefas.Add(nova);
+        OrdenarTarefasPorPrioridade();
+
+        NovaTarefa = string.Empty;
+        PrioridadeSelecionada = "M";
+
+        ExecutarFiltrarTarefa();
+        SalvarTarefas();
     }
 
     private void ExecutarFiltrarTarefa()
     {
+        var tarefasOrdenadas = Tarefas.OrderBy(t => ObterPesoPrioridade(t.Prioridade));
+
         if (string.IsNullOrWhiteSpace(Filtro))
         {
-            ExecutarAtualizarListaTarefa(Tarefas);
+            ExecutarAtualizarListaTarefa(tarefasOrdenadas);
+            return;
         }
-        else
-        {
-            var filtradas = Tarefas.Where(t => t.Nome.ToLower().Contains(Filtro.ToLower())).ToList();
-            ExecutarAtualizarListaTarefa(filtradas);
-        }
+
+        var termo = Filtro.ToLower();
+        var filtradas = tarefasOrdenadas.Where(t => t.Nome.ToLower().Contains(termo));
+        ExecutarAtualizarListaTarefa(filtradas);
     }
 
     private void ExecutarAtualizarListaTarefa(IEnumerable<Tarefa> tarefas)
     {
         TarefasFiltradas.Clear();
 
-        foreach (var t in tarefas) TarefasFiltradas.Add(t);
+        foreach (var t in tarefas)
+        {
+            TarefasFiltradas.Add(t);
+        }
     }
 
     private void ExecutarRemoverTarefa(Tarefa tarefaParaRemover)
     {
-        if (tarefaParaRemover != null)
+        if (tarefaParaRemover == null)
         {
-            Tarefas.Remove(tarefaParaRemover);
-
-            SalvarTarefas();
-
-            ExecutarFiltrarTarefa();
+            return;
         }
+
+        Tarefas.Remove(tarefaParaRemover);
+        OrdenarTarefasPorPrioridade();
+
+        SalvarTarefas();
+        ExecutarFiltrarTarefa();
     }
 
     private void ExecutarReordenarTarefas((Tarefa from, Tarefa to) args)
     {
         var (fromTarefa, toTarefa) = args;
 
-        if (fromTarefa != null && toTarefa != null && fromTarefa != toTarefa)
+        if (fromTarefa == null || toTarefa == null || fromTarefa == toTarefa)
         {
-            int fromIndex = Tarefas.IndexOf(fromTarefa);
-            int toIndex = Tarefas.IndexOf(toTarefa);
-
-            if (fromIndex >= 0 && toIndex >= 0)
-            {
-                Tarefas.RemoveAt(fromIndex);
-
-                // Ajustar índice se necessário
-                int insertIndex = fromIndex < toIndex ? toIndex - 1 : toIndex;
-                Tarefas.Insert(insertIndex, fromTarefa);
-
-                SalvarTarefas();
-                ExecutarFiltrarTarefa();
-            }
+            return;
         }
+
+        int fromIndex = Tarefas.IndexOf(fromTarefa);
+        int toIndex = Tarefas.IndexOf(toTarefa);
+
+        if (fromIndex < 0 || toIndex < 0)
+        {
+            return;
+        }
+
+        Tarefas.RemoveAt(fromIndex);
+
+        // Ajusta o índice quando arrasta de cima para baixo.
+        int insertIndex = fromIndex < toIndex ? toIndex - 1 : toIndex;
+        Tarefas.Insert(insertIndex, fromTarefa);
+
+        // Garante regra global: A no topo, M no meio, B na base.
+        OrdenarTarefasPorPrioridade();
+
+        SalvarTarefas();
+        ExecutarFiltrarTarefa();
     }
 
     private void ExecutarMoveUp(Tarefa tarefa)
     {
-        if (tarefa == null) return;
+        if (tarefa == null)
+        {
+            return;
+        }
 
         int index = Tarefas.IndexOf(tarefa);
-        if (index > 0)
+        if (index <= 0)
         {
-            Tarefas.RemoveAt(index);
-            Tarefas.Insert(index - 1, tarefa);
-
-            SalvarTarefas();
-            ExecutarFiltrarTarefa();
+            return;
         }
+
+        Tarefas.RemoveAt(index);
+        Tarefas.Insert(index - 1, tarefa);
+        OrdenarTarefasPorPrioridade();
+
+        SalvarTarefas();
+        ExecutarFiltrarTarefa();
     }
 
     private void ExecutarMoveDown(Tarefa tarefa)
     {
-        if (tarefa == null) return;
+        if (tarefa == null)
+        {
+            return;
+        }
 
         int index = Tarefas.IndexOf(tarefa);
-        if (index < Tarefas.Count - 1)
+        if (index >= Tarefas.Count - 1)
         {
-            Tarefas.RemoveAt(index);
-            Tarefas.Insert(index + 1, tarefa);
-
-            SalvarTarefas();
-            ExecutarFiltrarTarefa();
+            return;
         }
+
+        Tarefas.RemoveAt(index);
+        Tarefas.Insert(index + 1, tarefa);
+        OrdenarTarefasPorPrioridade();
+
+        SalvarTarefas();
+        ExecutarFiltrarTarefa();
     }
 
     private void SalvarTarefas()
@@ -199,27 +224,49 @@ public class MainViewModel : INotifyPropertyChanged
             if (tarefasSalvas != null)
             {
                 Tarefas.Clear();
+
                 foreach (var tarefa in tarefasSalvas)
                 {
-                    // 1. Assina o evento de mudança de propriedade da tarefa para salvar as mudanças automaticamente
+                    // Salva automaticamente quando propriedades da tarefa mudarem.
                     tarefa.PropertyChanged += (s, e) => SalvarTarefas();
                     Tarefas.Add(tarefa);
                 }
 
+                OrdenarTarefasPorPrioridade();
                 ExecutarAtualizarListaTarefa(Tarefas);
             }
-
         }
         catch (JsonException)
         {
-            // Se o JSON antigo era de strings e o novo é de objetos, pode dar erro na primeira vez.
-            // Se isso acontecer, limpamos tudo para começar do zero com o novo formato.
+            // Se o formato anterior for incompatível, reinicia a lista.
             Preferences.Default.Remove("lista_tarefas");
         }
     }
 
-    public event PropertyChangedEventHandler PropertyChanged;
-    protected void OnPropertyChanged([System.Runtime.CompilerServices.CallerMemberName] string prop = null)
-    => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(prop));
+    private static int ObterPesoPrioridade(string? prioridade) => prioridade?.ToUpperInvariant() switch
+    {
+        "A" => 0,
+        "M" => 1,
+        "B" => 2,
+        _ => 3
+    };
 
+    private void OrdenarTarefasPorPrioridade()
+    {
+        var ordenadas = Tarefas
+            .OrderBy(t => ObterPesoPrioridade(t.Prioridade))
+            .ToList();
+
+        Tarefas.Clear();
+
+        foreach (var tarefa in ordenadas)
+        {
+            Tarefas.Add(tarefa);
+        }
+    }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    protected void OnPropertyChanged([CallerMemberName] string? prop = null)
+        => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(prop));
 }

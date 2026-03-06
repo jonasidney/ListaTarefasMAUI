@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8" ?>
+﻿<?xml version="1.0" encoding="utf-8" ?>
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="Ex07.Components.TarefaCardComponent"
@@ -6,122 +6,156 @@
              xmlns:local="clr-namespace:Ex07.Components"
              x:DataType="models:Tarefa">
 
-    <!-- O contêiner principal que gerencia o gesto de swipe e o layout em camadas -->
     <Grid x:Name="SwipeContainer"
-          Margin="0,5">
-
-        <!-- CAMADA DE FUNDO: Ação de Deletar -->
-        <Grid HorizontalOptions="End"
-              WidthRequest="80">
-            <Button Text="🗑️"
-                    BackgroundColor="Red"
+          Margin="0,6">
+        <Border HorizontalOptions="End"
+                WidthRequest="112"
+                BackgroundColor="#D92D20"
+                StrokeThickness="0"
+                Padding="14,0">
+            <Border.StrokeShape>
+                <RoundRectangle CornerRadius="12"/>
+            </Border.StrokeShape>
+            <Button Text="Excluir"
+                    FontAttributes="Bold"
+                    BackgroundColor="Transparent"
                     TextColor="White"
-                    CornerRadius="0"
                     Command="{Binding Path=DeleteCommand, Source={RelativeSource AncestorType={x:Type local:TarefaCardComponent}}}"
                     CommandParameter="{Binding .}"
                     HorizontalOptions="Fill"
                     VerticalOptions="Fill"/>
-        </Grid>
+        </Border>
 
-        <!-- CAMADA DA FRENTE: Conteúdo do Card -->
         <Border x:Name="CardContent"
-                BackgroundColor="White"
-                Padding="0"
-                Stroke="{AppThemeBinding Light=#E1E1E1, Dark=#444}"
+                BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#243145}"
+                Padding="14,12"
+                Stroke="{AppThemeBinding Light=#E4E7EC, Dark=#3E506E}"
                 StrokeThickness="1">
             <Border.StrokeShape>
-                <RoundRectangle CornerRadius="8"/>
+                <RoundRectangle CornerRadius="12"/>
             </Border.StrokeShape>
             <Border.Shadow>
-                <Shadow Brush="#000"
-                        Opacity="0.1"
-                        Radius="5"
-                        Offset="0,2"/>
+                <Shadow Brush="#000000"
+                        Opacity="0.12"
+                        Radius="10"
+                        Offset="0,3"/>
             </Border.Shadow>
 
-            <!-- Adicionando os gestos de swipe e drag ao conteúdo do card -->
             <Border.GestureRecognizers>
-                <SwipeGestureRecognizer Direction="Left" Swiped="OnSwipeLeft" />
-                <SwipeGestureRecognizer Direction="Right" Swiped="OnSwipeRight" />
+                <TapGestureRecognizer Tapped="OnCardTapped"/>
+                <SwipeGestureRecognizer Direction="Left" Swiped="OnSwipeLeft"/>
+                <SwipeGestureRecognizer Direction="Right" Swiped="OnSwipeRight"/>
                 <DragGestureRecognizer CanDrag="True"
                                        DragStarting="OnDragStarting"
                                        DropCompleted="OnDropCompleted"/>
             </Border.GestureRecognizers>
 
-            <!-- Layout principal do conteúdo do card -->
-            <Grid ColumnDefinitions="Auto, Auto, *, Auto"
-                  Padding="12"
-                  ColumnSpacing="10"
-                  VerticalOptions="Center">
-
-                <!-- Coluna 0: Indicador de Prioridade -->
-                <BoxView Grid.Column="0"
-                         Grid.RowSpan="2"
-                         WidthRequest="4"
-                         CornerRadius="2"
-                         VerticalOptions="Fill">
-                    <BoxView.Triggers>
-                        <DataTrigger TargetType="BoxView" Binding="{Binding Prioridade}" Value="A">
-                            <Setter Property="Color" Value="Red" />
-                        </DataTrigger>
-                        <DataTrigger TargetType="BoxView" Binding="{Binding Prioridade}" Value="M">
-                            <Setter Property="Color" Value="Orange" />
-                        </DataTrigger>
-                        <DataTrigger TargetType="BoxView" Binding="{Binding Prioridade}" Value="B">
-                            <Setter Property="Color" Value="Green" />
-                        </DataTrigger>
-                    </BoxView.Triggers>
-                </BoxView>
-
-                <!-- Coluna 1: CheckBox -->
-                <CheckBox Grid.Column="1"
-                          Grid.RowSpan="2"
+            <Grid ColumnDefinitions="Auto,*,Auto"
+                  RowDefinitions="Auto,Auto"
+                  ColumnSpacing="12"
+                  RowSpacing="4">
+                <CheckBox Grid.RowSpan="2"
                           IsChecked="{Binding Concluida, Mode=TwoWay}"
                           Color="{StaticResource Primary}"
                           VerticalOptions="Center"/>
 
-                <!-- Coluna 2: Textos da Tarefa -->
-                <VerticalStackLayout Grid.Column="2"
-                                     Grid.RowSpan="2"
-                                     VerticalOptions="Center"
-                                     Spacing="2">
-                    <Label Text="{Binding Nome}"
-                           FontSize="17"
-                           FontAttributes="Bold">
-                        <Label.Triggers>
-                            <DataTrigger TargetType="Label" Binding="{Binding Concluida}" Value="True">
-                                <Setter Property="TextColor" Value="Gray"/>
-                                <Setter Property="FontAttributes" Value="Italic"/>
-                                <Setter Property="TextDecorations" Value="Strikethrough"/>
-                            </DataTrigger>
-                        </Label.Triggers>
-                    </Label>
+                <Label x:Name="TaskTitleLabel"
+                       Grid.Column="1"
+                       Text="{Binding Nome}"
+                       FontSize="16"
+                       FontAttributes="Bold"
+                       LineBreakMode="TailTruncation"
+                       MaxLines="2"
+                       TextColor="{AppThemeBinding Light=#101828, Dark=#F2F4F7}">
+                    <Label.Triggers>
+                        <DataTrigger TargetType="Label" Binding="{Binding Concluida}" Value="True">
+                            <Setter Property="TextColor" Value="{AppThemeBinding Light=#667085, Dark=#98A2B3}"/>
+                            <Setter Property="TextDecorations" Value="Strikethrough"/>
+                        </DataTrigger>
+                    </Label.Triggers>
+                </Label>
+
+                <HorizontalStackLayout Grid.Column="1"
+                                       Grid.Row="1"
+                                       Spacing="6"
+                                       VerticalOptions="Center">
+                    <Border x:Name="StatusBadge"
+                            IsVisible="{Binding Concluida}"
+                            BackgroundColor="#039855"
+                            StrokeThickness="0"
+                            Padding="8,2">
+                        <Border.StrokeShape>
+                            <RoundRectangle CornerRadius="99"/>
+                        </Border.StrokeShape>
+                        <Label Text="CONCLUIDA"
+                               FontSize="10"
+                               FontAttributes="Bold"
+                               TextColor="White"/>
+                    </Border>
+
                     <Label FontSize="11"
-                           TextColor="Gray">
+                           TextColor="{AppThemeBinding Light=#667085, Dark=#98A2B3}">
                         <Label.Text>
-                            <MultiBinding StringFormat="Criado em: {0:dd/MM/yyyy HH:mm}">
+                            <MultiBinding StringFormat="Criada em {0:dd/MM/yyyy HH:mm}">
                                 <Binding Path="DataCriacao"/>
                             </MultiBinding>
                         </Label.Text>
                         <Label.Triggers>
                             <DataTrigger TargetType="Label" Binding="{Binding Concluida}" Value="True">
-                                <Setter Property="Text" Value="{Binding DataConclusao, StringFormat='Concluído em: {0:dd/MM HH:mm}'}"/>
-                                <Setter Property="TextColor" Value="Green"/>
+                                <Setter Property="Text" Value="{Binding DataConclusao, StringFormat='Concluida em {0:dd/MM HH:mm}'}"/>
+                                <Setter Property="TextColor" Value="#039855"/>
                             </DataTrigger>
                         </Label.Triggers>
                     </Label>
-                </VerticalStackLayout>
+                </HorizontalStackLayout>
 
-                <!-- Coluna 3: "Drag Handle" -->
-                <Image Grid.Column="3"
-                       Grid.RowSpan="2"
-                       Source="drag_handle_icon.svg"
-                       HeightRequest="24"
-                       WidthRequest="24"
-                       VerticalOptions="Center"
-                       Opacity="0.5"/>
+                <VerticalStackLayout Grid.Column="2"
+                                     Grid.RowSpan="2"
+                                     Spacing="8"
+                                     VerticalOptions="Center"
+                                     HorizontalOptions="End">
+                    <Border x:Name="PriorityBadge"
+                            Padding="8,2"
+                            StrokeThickness="0">
+                        <Border.StrokeShape>
+                            <RoundRectangle CornerRadius="99"/>
+                        </Border.StrokeShape>
+                        <Label Text="{Binding Prioridade}"
+                               FontSize="11"
+                               FontAttributes="Bold"
+                               HorizontalTextAlignment="Center"
+                               VerticalTextAlignment="Center">
+                            <Label.Triggers>
+                                <DataTrigger TargetType="Label" Binding="{Binding Prioridade}" Value="A">
+                                    <Setter Property="TextColor" Value="White"/>
+                                </DataTrigger>
+                                <DataTrigger TargetType="Label" Binding="{Binding Prioridade}" Value="M">
+                                    <Setter Property="TextColor" Value="#101828"/>
+                                </DataTrigger>
+                                <DataTrigger TargetType="Label" Binding="{Binding Prioridade}" Value="B">
+                                    <Setter Property="TextColor" Value="White"/>
+                                </DataTrigger>
+                            </Label.Triggers>
+                        </Label>
+                        <Border.Triggers>
+                            <DataTrigger TargetType="Border" Binding="{Binding Prioridade}" Value="A">
+                                <Setter Property="BackgroundColor" Value="#D92D20"/>
+                            </DataTrigger>
+                            <DataTrigger TargetType="Border" Binding="{Binding Prioridade}" Value="M">
+                                <Setter Property="BackgroundColor" Value="#FEC84B"/>
+                            </DataTrigger>
+                            <DataTrigger TargetType="Border" Binding="{Binding Prioridade}" Value="B">
+                                <Setter Property="BackgroundColor" Value="#039855"/>
+                            </DataTrigger>
+                        </Border.Triggers>
+                    </Border>
+
+                    <Image Source="drag_handle_icon.svg"
+                           HeightRequest="20"
+                           WidthRequest="20"
+                           Opacity="0.55"/>
+                </VerticalStackLayout>
             </Grid>
         </Border>
     </Grid>
-
 </ContentView>
