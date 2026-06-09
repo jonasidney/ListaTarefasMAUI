@@ -1,17 +1,20 @@
-﻿<?xml version="1.0" encoding="utf-8" ?>
+<?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="Ex07.Views.MainPage"
+             x:Name="MainPageRoot"
              xmlns:viewmodels="clr-namespace:Ex07.ViewModels"
+             xmlns:views="clr-namespace:Ex07.Views"
              xmlns:models="clr-namespace:Ex07.Models"
              xmlns:components="clr-namespace:Ex07.Components"
              x:DataType="viewmodels:MainViewModel"
              Title="Super Lista de Tarefas">
 
     <ContentPage.Background>
-        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-            <GradientStop Color="{AppThemeBinding Light=#F8FAFC, Dark=#1D2535}" Offset="0"/>
-            <GradientStop Color="{AppThemeBinding Light=#EEF2F7, Dark=#171E2B}" Offset="1"/>
+        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="{AppThemeBinding Light=#F8FBFF, Dark=#101826}" Offset="0"/>
+            <GradientStop Color="{AppThemeBinding Light=#EEF4FF, Dark=#131F31}" Offset="0.55"/>
+            <GradientStop Color="{AppThemeBinding Light=#F7FAFC, Dark=#162235}" Offset="1"/>
         </LinearGradientBrush>
     </ContentPage.Background>
 
@@ -21,15 +24,8 @@
             <Setter Property="Stroke" Value="{AppThemeBinding Light=#D8DFEA, Dark=#3A4A66}"/>
             <Setter Property="StrokeThickness" Value="1"/>
             <Setter Property="Padding" Value="12,2"/>
-            <Setter Property="MinimumHeightRequest" Value="50"/>
-            <Setter Property="Shadow">
-                <Setter.Value>
-                    <Shadow Brush="#000000"
-                            Opacity="0.14"
-                            Radius="8"
-                            Offset="0,2"/>
-                </Setter.Value>
-            </Setter>
+            <Setter Property="MinimumHeightRequest" Value="52"/>
+            <Setter Property="Shadow" Value="{x:Null}"/>
             <Setter Property="StrokeShape">
                 <Setter.Value>
                     <RoundRectangle CornerRadius="12"/>
@@ -38,19 +34,19 @@
         </Style>
 
         <Style x:Key="PrimaryActionButtonStyle" TargetType="Button">
-            <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#5B3FD6, Dark=#7C63FF}"/>
+            <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#2563EB, Dark=#3B82F6}"/>
             <Setter Property="TextColor" Value="White"/>
             <Setter Property="FontAttributes" Value="Bold"/>
             <Setter Property="FontSize" Value="15"/>
             <Setter Property="CornerRadius" Value="12"/>
             <Setter Property="Padding" Value="18,14"/>
-            <Setter Property="MinimumHeightRequest" Value="50"/>
+            <Setter Property="MinimumHeightRequest" Value="52"/>
             <Setter Property="Shadow">
                 <Setter.Value>
-                    <Shadow Brush="#000000"
-                            Opacity="0.18"
-                            Radius="10"
-                            Offset="0,3"/>
+                    <Shadow Brush="#1D4ED8"
+                            Opacity="0.26"
+                            Radius="14"
+                            Offset="0,6"/>
                 </Setter.Value>
             </Setter>
             <Setter Property="VisualStateManager.VisualStateGroups">
@@ -59,7 +55,7 @@
                         <VisualState x:Name="Normal"/>
                         <VisualState x:Name="Pressed">
                             <VisualState.Setters>
-                                <Setter Property="Opacity" Value="0.92"/>
+                                <Setter Property="Opacity" Value="0.94"/>
                                 <Setter Property="Scale" Value="0.985"/>
                             </VisualState.Setters>
                         </VisualState>
@@ -69,110 +65,287 @@
         </Style>
     </ContentPage.Resources>
 
-    <Grid RowDefinitions="Auto, Auto, Auto, Auto, *"
-          Padding="{OnIdiom Phone='16,14,16,12', Tablet='26,20,26,16'}"
-          RowSpacing="10">
+    <Grid>
+        <ScrollView>
+            <Grid RowDefinitions="Auto, Auto, Auto, Auto, *"
+                  Padding="{OnIdiom Phone='16,14,16,12', Tablet='32,24,32,20'}"
+                  RowSpacing="12"
+                  MaximumWidthRequest="900">
 
-        <VerticalStackLayout Grid.Row="0" Spacing="2">
-            <Label Text="Organize seu dia"
-                   FontSize="{OnIdiom Phone=24, Tablet=30}"
-                   FontAttributes="Bold"
-                   TextColor="{AppThemeBinding Light=#111827, Dark=#F3F7FF}"/>
-            <Label Text="Priorize, conclua e acompanhe suas tarefas"
-                   FontSize="13"
-                   TextColor="{AppThemeBinding Light=#5F6C80, Dark=#BECAE0}"/>
-        </VerticalStackLayout>
+                <Border x:Name="HeroPanel"
+                        Grid.Row="0"
+                        BackgroundColor="{AppThemeBinding Light=#CCFFFFFF, Dark=#AA1A2638}"
+                        Stroke="{AppThemeBinding Light=#E6F0FF, Dark=#4A607D}"
+                        StrokeThickness="1"
+                        Padding="{OnIdiom Phone='14,12', Tablet='18,14'}">
+                    <Border.StrokeShape>
+                        <RoundRectangle CornerRadius="22"/>
+                    </Border.StrokeShape>
+                    <Border.Shadow>
+                        <Shadow Brush="#0F172A"
+                                Opacity="0.10"
+                                Radius="20"
+                                Offset="0,8"/>
+                    </Border.Shadow>
 
-        <Border Grid.Row="1" Style="{StaticResource InputContainerStyle}">
-            <SearchBar Placeholder="Pesquisar tarefa"
-                       Text="{Binding Filtro, Mode=TwoWay}"
-                       SearchCommand="{Binding FiltrarTarefaCommand}"
-                       HeightRequest="44"
-                       BackgroundColor="Transparent"
-                       TextColor="{AppThemeBinding Light=#0F172A, Dark=#F2F5FA}"
-                       PlaceholderColor="{AppThemeBinding Light=#7A8699, Dark=#9AAACA}"/>
-        </Border>
-
-        <Grid Grid.Row="2"
-              ColumnDefinitions="*, 92"
-              ColumnSpacing="10">
-            <Border Grid.Column="0" Style="{StaticResource InputContainerStyle}">
-                <Entry Placeholder="Digite uma nova tarefa"
-                       Text="{Binding NovaTarefa, Mode=TwoWay}"
-                       ReturnType="Done"
-                       ReturnCommand="{Binding AdicionarTarefaCommand}"
-                       FontSize="16"
-                       PlaceholderColor="{AppThemeBinding Light=#7A8699, Dark=#9AAACA}"/>
-            </Border>
-
-            <Border Grid.Column="1"
-                    Style="{StaticResource InputContainerStyle}"
-                    Padding="10,0">
-                <Picker Title="Prio"
-                        HorizontalTextAlignment="Center"
-                        SelectedItem="{Binding PrioridadeSelecionada, Mode=TwoWay}">
-                    <Picker.ItemsSource>
-                        <x:Array Type="{x:Type x:String}">
-                            <x:String>A</x:String>
-                            <x:String>M</x:String>
-                            <x:String>B</x:String>
-                        </x:Array>
-                    </Picker.ItemsSource>
-                </Picker>
-            </Border>
-        </Grid>
-
-        <Button Grid.Row="3"
-                Text="Adicionar Tarefa"
-                Style="{StaticResource PrimaryActionButtonStyle}"
-                Command="{Binding AdicionarTarefaCommand}"/>
-
-        <Grid Grid.Row="4" RowDefinitions="Auto, *" RowSpacing="8">
-            <Grid Grid.Row="0" ColumnDefinitions="*,Auto" VerticalOptions="Center">
-                <Label Grid.Column="0"
-                       Text="Minhas Tarefas"
-                       FontAttributes="Bold"
-                       FontSize="16"
-                       Margin="2,4,0,0"
-                       TextColor="{AppThemeBinding Light=#243044, Dark=#DCE6F8}"/>
-                <Label Grid.Column="1"
-                       Text="Arraste para reordenar"
-                       FontSize="11"
-                       Margin="0,6,2,0"
-                       TextColor="{AppThemeBinding Light=#7A8699, Dark=#9AAACA}"/>
-            </Grid>
-
-            <components:DragDropContainer Grid.Row="1">
-                <CollectionView ItemsSource="{Binding TarefasFiltradas}"
-                                VerticalOptions="FillAndExpand"
-                                Margin="0,2,0,0">
-                    <CollectionView.EmptyView>
-                        <VerticalStackLayout VerticalOptions="Center"
-                                             HorizontalOptions="Center"
-                                             Spacing="6">
-                            <Label Text="📝"
-                                   FontSize="40"
-                                   HorizontalOptions="Center"/>
-                            <Label Text="Lista vazia"
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                        <VerticalStackLayout Spacing="4">
+                            <Label Text="Organize seu dia"
+                                   FontSize="{OnIdiom Phone=21, Tablet=26}"
                                    FontAttributes="Bold"
-                                   HorizontalOptions="Center"
-                                   TextColor="{AppThemeBinding Light=#5F6C80, Dark=#BECAE0}"/>
-                            <Label Text="Adicione sua primeira tarefa acima"
-                                   FontSize="12"
-                                   HorizontalOptions="Center"
-                                   TextColor="{AppThemeBinding Light=#7A8699, Dark=#9AAACA}"/>
+                                   TextColor="{AppThemeBinding Light=#111827, Dark=#F3F7FF}"
+                                   SemanticProperties.HeadingLevel="Level1"/>
+                            <Label Text="Priorize, conclua e acompanhe suas tarefas"
+                                   FontSize="{OnIdiom Phone=12, Tablet=13}"
+                                   TextColor="{AppThemeBinding Light=#5E6D82, Dark=#C5D0E0}"/>
                         </VerticalStackLayout>
-                    </CollectionView.EmptyView>
 
-                    <CollectionView.ItemTemplate>
-                        <DataTemplate x:DataType="models:Tarefa">
-                            <components:TarefaCardComponent
-                                DeleteCommand="{Binding Source={RelativeSource AncestorType={x:Type viewmodels:MainViewModel}}, Path=RemoverTarefaCommand}"
-                                ReorderCommand="{Binding Source={RelativeSource AncestorType={x:Type viewmodels:MainViewModel}}, Path=ReordenarTarefasCommand}"/>
-                        </DataTemplate>
-                    </CollectionView.ItemTemplate>
-                </CollectionView>
-            </components:DragDropContainer>
-        </Grid>
+                        <Border Grid.Column="1"
+                                Padding="10,6"
+                                BackgroundColor="{AppThemeBinding Light=#E0ECFF, Dark=#20324B}"
+                                StrokeThickness="0"
+                                VerticalOptions="Start">
+                            <Border.StrokeShape>
+                                <RoundRectangle CornerRadius="999"/>
+                            </Border.StrokeShape>
+                            <Label Text="{Binding QuantidadePendentes, StringFormat='Ativas: {0}'}"
+                                   FontSize="12"
+                                   FontAttributes="Bold"
+                                   TextColor="{AppThemeBinding Light=#1D4ED8, Dark=#BFDBFE}"/>
+                        </Border>
+                    </Grid>
+                </Border>
+
+                <Border x:Name="PendingUndoBannerPlaceholder"
+                        Grid.Row="1"
+                        IsVisible="False"
+                        Padding="0"/>
+
+                <Border x:Name="SearchPanel" Grid.Row="2" Style="{StaticResource InputContainerStyle}">
+                    <SearchBar Placeholder="Pesquisar tarefa"
+                               Text="{Binding Filtro, Mode=TwoWay}"
+                               SearchCommand="{Binding FiltrarTarefaCommand}"
+                               HeightRequest="46"
+                               BackgroundColor="Transparent"
+                               TextColor="{AppThemeBinding Light=#0F172A, Dark=#F2F5FA}"
+                               PlaceholderColor="{AppThemeBinding Light=#7A8699, Dark=#9AAACA}"
+                               SemanticProperties.Description="Pesquisar tarefas da lista"/>
+                </Border>
+
+                <Border x:Name="CreatePanel"
+                        Grid.Row="3"
+                        BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#1B283C}"
+                        Stroke="{AppThemeBinding Light=#DCE6F3, Dark=#33465F}"
+                        StrokeThickness="1"
+                        Padding="{OnIdiom Phone='14,12', Tablet='18,14'}">
+                    <Border.GestureRecognizers>
+                        <TapGestureRecognizer Tapped="OnOpenTaskEditorTapped"/>
+                    </Border.GestureRecognizers>
+                    <Border.StrokeShape>
+                        <RoundRectangle CornerRadius="18"/>
+                    </Border.StrokeShape>
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                        <VerticalStackLayout Spacing="3">
+                            <Label Text="Nova tarefa"
+                                   FontSize="15"
+                                   FontAttributes="Bold"
+                                   TextColor="{AppThemeBinding Light=#243044, Dark=#E2E8F0}"/>
+                            <Label Text="Abra uma caixa de texto ampla para escrever com mais conforto."
+                                   FontSize="12"
+                                   TextColor="{AppThemeBinding Light=#64748B, Dark=#94A3B8}"/>
+                        </VerticalStackLayout>
+
+                        <Border Grid.Column="1"
+                                Padding="2"
+                                BackgroundColor="{AppThemeBinding Light=#DBEAFE, Dark=#1F3C63}"
+                                Stroke="{AppThemeBinding Light=#BFDBFE, Dark=#3C5E86}"
+                                StrokeThickness="1">
+                            <Border.StrokeShape>
+                                <RoundRectangle CornerRadius="999"/>
+                            </Border.StrokeShape>
+                            <Button Text="+"
+                                    Clicked="OnOpenTaskEditorClicked"
+                                    Padding="0"
+                                    WidthRequest="40"
+                                    HeightRequest="40"
+                                    MinimumHeightRequest="40"
+                                    MinimumWidthRequest="40"
+                                    FontSize="20"
+                                    FontAttributes="Bold"
+                                    BackgroundColor="Transparent"
+                                    TextColor="{AppThemeBinding Light=#1D4ED8, Dark=#DBEAFE}"/>
+                        </Border>
+                    </Grid>
+                </Border>
+
+                <Grid x:Name="ListPanel" Grid.Row="4" RowDefinitions="Auto, Auto, *" RowSpacing="8">
+                    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" VerticalOptions="Center">
+                        <Label Grid.Column="0"
+                               Text="Minhas Tarefas"
+                               FontAttributes="Bold"
+                               FontSize="{OnIdiom Phone=16, Tablet=18}"
+                               Margin="2,4,0,0"
+                               TextColor="{AppThemeBinding Light=#243044, Dark=#DCE6F8}"/>
+                        <Label Grid.Column="1"
+                               Text="{Binding QuantidadePendentes, StringFormat='Pendentes ativas: {0}'}"
+                               FontSize="12"
+                               Margin="0,4,2,0"
+                               TextColor="{AppThemeBinding Light=#66758A, Dark=#A8B4C7}"/>
+                    </Grid>
+
+                    <Border Grid.Row="1"
+                            BackgroundColor="{AppThemeBinding Light=#E8EDF6, Dark=#1F2A3D}"
+                            StrokeThickness="0"
+                            Padding="4">
+                        <Border.StrokeShape>
+                            <RoundRectangle CornerRadius="14"/>
+                        </Border.StrokeShape>
+
+                        <Grid ColumnDefinitions="*,*"
+                              ColumnSpacing="4">
+                            <Button Grid.Column="0"
+                                    Text="{Binding TextoAbaPendentes}"
+                                    Command="{Binding SelecionarAbaCommand}"
+                                    CommandParameter="Pendentes"
+                                    FontAttributes="Bold"
+                                    FontSize="{OnIdiom Phone=13, Tablet=14}"
+                                    CornerRadius="10"
+                                    Padding="8,10"
+                                    BorderWidth="0"
+                                    MinimumHeightRequest="44"
+                                    TextColor="{AppThemeBinding Light=#5F6B7C, Dark=#AAB4C4}"
+                                    BackgroundColor="Transparent"
+                                    SemanticProperties.Description="Mostrar tarefas pendentes">
+                                <Button.Triggers>
+                                    <DataTrigger TargetType="Button" Binding="{Binding AbaPendentesSelecionada}" Value="True">
+                                        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#FFFFFF, Dark=#243145}"/>
+                                        <Setter Property="TextColor" Value="{AppThemeBinding Light=#111827, Dark=#F2F4F7}"/>
+                                    </DataTrigger>
+                                </Button.Triggers>
+                            </Button>
+
+                            <Button Grid.Column="1"
+                                    Text="{Binding TextoAbaConcluidas}"
+                                    Command="{Binding SelecionarAbaCommand}"
+                                    CommandParameter="Concluidas"
+                                    FontAttributes="Bold"
+                                    FontSize="{OnIdiom Phone=13, Tablet=14}"
+                                    CornerRadius="10"
+                                    Padding="8,10"
+                                    BorderWidth="0"
+                                    MinimumHeightRequest="44"
+                                    TextColor="{AppThemeBinding Light=#5F6B7C, Dark=#AAB4C4}"
+                                    BackgroundColor="Transparent"
+                                    SemanticProperties.Description="Mostrar tarefas concluidas">
+                                <Button.Triggers>
+                                    <DataTrigger TargetType="Button" Binding="{Binding AbaConcluidasSelecionada}" Value="True">
+                                        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#FFFFFF, Dark=#243145}"/>
+                                        <Setter Property="TextColor" Value="{AppThemeBinding Light=#111827, Dark=#F2F4F7}"/>
+                                    </DataTrigger>
+                                </Button.Triggers>
+                            </Button>
+                        </Grid>
+                    </Border>
+
+                    <Grid Grid.Row="2">
+                        <CollectionView ItemsSource="{Binding TarefasPendentesFiltradas}"
+                                        VerticalOptions="FillAndExpand"
+                                        Margin="0,2,0,0"
+                                        IsVisible="{Binding AbaPendentesSelecionada}"
+                                        SelectionMode="None">
+                            <CollectionView.EmptyView>
+                                <Border Padding="24,18"
+                                        BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#1B283C}"
+                                        Stroke="{AppThemeBinding Light=#DCE6F3, Dark=#33465F}"
+                                        StrokeThickness="1">
+                                    <Border.StrokeShape>
+                                        <RoundRectangle CornerRadius="18"/>
+                                    </Border.StrokeShape>
+                                    <VerticalStackLayout VerticalOptions="Center"
+                                                         HorizontalOptions="Center"
+                                                         Spacing="8"
+                                                         MaximumWidthRequest="320">
+                                        <Label Text="Lista limpa"
+                                               FontSize="13"
+                                               FontAttributes="Bold"
+                                               TextColor="{AppThemeBinding Light=#2563EB, Dark=#93C5FD}"/>
+                                        <Label Text="Nenhuma pendente"
+                                               FontAttributes="Bold"
+                                               FontSize="16"
+                                               HorizontalOptions="Center"
+                                               TextColor="{AppThemeBinding Light=#334155, Dark=#E2E8F0}"/>
+                                        <Label Text="Tudo em dia por aqui. Adicione uma nova tarefa ou desmarque alguma concluida para ela voltar a lista."
+                                               FontSize="12"
+                                               HorizontalTextAlignment="Center"
+                                               HorizontalOptions="Center"
+                                               TextColor="{AppThemeBinding Light=#64748B, Dark=#94A3B8}"/>
+                                    </VerticalStackLayout>
+                                </Border>
+                            </CollectionView.EmptyView>
+
+                            <CollectionView.ItemTemplate>
+                                <DataTemplate x:DataType="models:Tarefa">
+                                    <components:TarefaCardComponent
+                                        EditCommand="{Binding Source={x:Reference MainPageRoot}, Path=OpenEditTaskCommand, x:DataType=views:MainPage}"
+                                        DeleteCommand="{Binding Source={x:Reference MainPageRoot}, Path=ViewModel.RemoverTarefaCommand, x:DataType=views:MainPage}"/>
+                                </DataTemplate>
+                            </CollectionView.ItemTemplate>
+                        </CollectionView>
+
+                        <CollectionView ItemsSource="{Binding TarefasConcluidasFiltradas}"
+                                        VerticalOptions="FillAndExpand"
+                                        Margin="0,2,0,0"
+                                        IsVisible="{Binding AbaConcluidasSelecionada}"
+                                        SelectionMode="None">
+                            <CollectionView.EmptyView>
+                                <Border Padding="24,18"
+                                        BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#1B283C}"
+                                        Stroke="{AppThemeBinding Light=#DCE6F3, Dark=#33465F}"
+                                        StrokeThickness="1">
+                                    <Border.StrokeShape>
+                                        <RoundRectangle CornerRadius="18"/>
+                                    </Border.StrokeShape>
+                                    <VerticalStackLayout VerticalOptions="Center"
+                                                         HorizontalOptions="Center"
+                                                         Spacing="8"
+                                                         MaximumWidthRequest="320">
+                                        <Label Text="Historico vazio"
+                                               FontSize="13"
+                                               FontAttributes="Bold"
+                                               TextColor="{AppThemeBinding Light=#16A34A, Dark=#86EFAC}"/>
+                                        <Label Text="Nenhuma concluida"
+                                               FontAttributes="Bold"
+                                               FontSize="16"
+                                               HorizontalOptions="Center"
+                                               TextColor="{AppThemeBinding Light=#334155, Dark=#E2E8F0}"/>
+                                        <Label Text="As tarefas finalizadas aparecem aqui. Marque uma tarefa como concluida para acompanhar o historico."
+                                               FontSize="12"
+                                               HorizontalTextAlignment="Center"
+                                               HorizontalOptions="Center"
+                                               TextColor="{AppThemeBinding Light=#64748B, Dark=#94A3B8}"/>
+                                    </VerticalStackLayout>
+                                </Border>
+                            </CollectionView.EmptyView>
+
+                            <CollectionView.ItemTemplate>
+                                <DataTemplate x:DataType="models:Tarefa">
+                                    <components:TarefaCardComponent
+                                        EditCommand="{Binding Source={x:Reference MainPageRoot}, Path=OpenEditTaskCommand, x:DataType=views:MainPage}"
+                                        DeleteCommand="{Binding Source={x:Reference MainPageRoot}, Path=ViewModel.RemoverTarefaCommand, x:DataType=views:MainPage}"/>
+                                </DataTemplate>
+                            </CollectionView.ItemTemplate>
+                        </CollectionView>
+                    </Grid>
+                </Grid>
+            </Grid>
+        </ScrollView>
+
+        <components:TarefaEditorPopup x:Name="TaskEditorPopup"
+                                      IsOpen="{Binding Source={x:Reference MainPageRoot}, Path=IsTaskEditorOpen, x:DataType=views:MainPage}"
+                                      Title="{Binding Source={x:Reference MainPageRoot}, Path=TaskEditorTitle, x:DataType=views:MainPage}"
+                                      Texto="{Binding NovaTarefa, Mode=TwoWay}"
+                                      Prioridades="{Binding Prioridades}"
+                                      IsConfirmEnabled="{Binding PodeAdicionarTarefa}"
+                                      SelectedPrioridade="{Binding PrioridadeSelecionadaOpcao, Mode=TwoWay}"/>
     </Grid>
 </ContentPage>

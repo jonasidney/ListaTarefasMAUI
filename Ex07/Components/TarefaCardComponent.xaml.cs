@@ -1,20 +1,20 @@
-﻿using Ex07.Models;
+using Ex07.Constants;
+using Ex07.Models;
 using System.ComponentModel;
 using System.Windows.Input;
 
 namespace Ex07.Components;
 
-public partial class TarefaCardComponent : ContentView
+public partial class TarefaCardComponent : SwipeView
 {
-    private const string DragDataKey = "Tarefa";
-    private const uint SwipeAnimationMs = 220;
-    private const int SwipeOffset = 112;
-
-    private bool _isSwipeOpen;
     private Tarefa? _boundTarefa;
+    private CancellationTokenSource? _countdownCts;
 
     public static readonly BindableProperty DeleteCommandProperty =
         BindableProperty.Create(nameof(DeleteCommand), typeof(ICommand), typeof(TarefaCardComponent));
+
+    public static readonly BindableProperty EditCommandProperty =
+        BindableProperty.Create(nameof(EditCommand), typeof(ICommand), typeof(TarefaCardComponent));
 
     public ICommand DeleteCommand
     {
@@ -22,23 +22,15 @@ public partial class TarefaCardComponent : ContentView
         set => SetValue(DeleteCommandProperty, value);
     }
 
-    public static readonly BindableProperty ReorderCommandProperty =
-        BindableProperty.Create(nameof(ReorderCommand), typeof(ICommand), typeof(TarefaCardComponent));
-
-    public ICommand ReorderCommand
+    public ICommand EditCommand
     {
-        get => (ICommand)GetValue(ReorderCommandProperty);
-        set => SetValue(ReorderCommandProperty, value);
+        get => (ICommand)GetValue(EditCommandProperty);
+        set => SetValue(EditCommandProperty, value);
     }
 
     public TarefaCardComponent()
     {
         InitializeComponent();
-
-        var dropGesture = new DropGestureRecognizer();
-        dropGesture.Drop += OnDrop;
-        CardContent.GestureRecognizers.Add(dropGesture);
-
         BindingContextChanged += OnBindingContextChanged;
     }
 
@@ -49,20 +41,48 @@ public partial class TarefaCardComponent : ContentView
             _boundTarefa.PropertyChanged -= OnTarefaPropertyChanged;
         }
 
+        StopMoveCountdownAnimation();
         _boundTarefa = BindingContext as Tarefa;
 
         if (_boundTarefa != null)
         {
             _boundTarefa.PropertyChanged += OnTarefaPropertyChanged;
+
+            if (_boundTarefa.MovendoParaConcluida)
+            {
+                StartMoveCountdownAnimation();
+            }
         }
     }
 
     private async void OnTarefaPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(Tarefa.Concluida))
+        if (e.PropertyName == nameof(Tarefa.MovendoParaConcluida))
         {
-            await AnimateCompletionFeedback();
+            if (_boundTarefa?.MovendoParaConcluida == true)
+            {
+                StartMoveCountdownAnimation();
+                return;
+            }
+
+            StopMoveCountdownAnimation();
+            return;
         }
+
+        if (e.PropertyName != nameof(Tarefa.Concluida))
+        {
+            return;
+        }
+
+        await AnimateCompletionFeedback();
+
+        if (_boundTarefa?.Concluida == true)
+        {
+            StartMoveCountdownAnimation();
+            return;
+        }
+
+        StopMoveCountdownAnimation();
     }
 
     private async Task AnimateCompletionFeedback()
@@ -76,76 +96,77 @@ public partial class TarefaCardComponent : ContentView
             CardContent.FadeTo(1, 140, Easing.CubicIn));
     }
 
-    private async void OnSwipeLeft(object? sender, SwipedEventArgs e)
+    private void StartMoveCountdownAnimation()
     {
-        if (_isSwipeOpen)
+        StopMoveCountdownAnimation();
+
+        if (_boundTarefa?.InicioMovimentoConclusao == null)
         {
             return;
         }
 
-        await OpenSwipe();
+        var elapsedMs = (DateTime.Now - _boundTarefa.InicioMovimentoConclusao.Value).TotalMilliseconds;
+        var remainingMs = Math.Max(0, AppConstants.TASK_MOVE_DELAY_MS - elapsedMs);
+
+        if (remainingMs <= 0)
+        {
+            MoveTimerBar.Progress = 1;
+            return;
+        }
+
+        _countdownCts = new CancellationTokenSource();
+        var token = _countdownCts.Token;
+
+        MoveFeedbackPanel.IsVisible = true;
+        MoveTimerBar.IsVisible = true;
+        MoveTimerBar.Progress = elapsedMs <= 0
+            ? 0
+            : Math.Min(1, elapsedMs / AppConstants.TASK_MOVE_DELAY_MS);
+
+        _ = MoveTimerBar.ProgressTo(1, (uint)remainingMs, Easing.Linear)
+            .ContinueWith(_ =>
+            {
+                if (!token.IsCancellationRequested)
+                {
+                    MainThread.BeginInvokeOnMainThread(() =>
+                    {
+                        MoveFeedbackPanel.IsVisible = false;
+                        MoveTimerBar.IsVisible = false;
+                    });
+                }
+            });
     }
 
-    private async void OnSwipeRight(object? sender, SwipedEventArgs e)
+    private void StopMoveCountdownAnimation()
     {
-        if (!_isSwipeOpen)
+        _countdownCts?.Cancel();
+        _countdownCts?.Dispose();
+        _countdownCts = null;
+
+        MoveTimerBar.AbortAnimation("Progress");
+        MoveFeedbackPanel.IsVisible = false;
+        MoveTimerBar.IsVisible = false;
+        MoveTimerBar.Progress = 0;
+    }
+
+    private void OnUndoClicked(object? sender, EventArgs e)
+    {
+        if (_boundTarefa == null)
         {
             return;
         }
 
-        await CloseSwipe();
+        _boundTarefa.Concluida = false;
     }
 
-    private async void OnCardTapped(object? sender, TappedEventArgs e)
+    private void OnEditTapped(object? sender, TappedEventArgs e)
     {
-        if (_isSwipeOpen)
-        {
-            await CloseSwipe();
-        }
-    }
-
-    private async Task OpenSwipe()
-    {
-        await CardContent.TranslateTo(-SwipeOffset, 0, SwipeAnimationMs, Easing.CubicOut);
-        _isSwipeOpen = true;
-    }
-
-    private async Task CloseSwipe()
-    {
-        await CardContent.TranslateTo(0, 0, SwipeAnimationMs, Easing.CubicIn);
-        _isSwipeOpen = false;
-    }
-
-    private void OnDragStarting(object? sender, DragStartingEventArgs e)
-    {
-        if (BindingContext is Tarefa tarefa)
-        {
-            e.Data.Properties[DragDataKey] = tarefa;
-            CardContent.Opacity = 0.72;
-            CardContent.Scale = 0.98;
-        }
-    }
-
-    private void OnDropCompleted(object? sender, DropCompletedEventArgs e)
-    {
-        CardContent.Opacity = 1;
-        CardContent.Scale = 1;
-    }
-
-    private void OnDrop(object? sender, DropEventArgs e)
-    {
-        if (!e.Data.Properties.TryGetValue(DragDataKey, out var payload))
+        if (_boundTarefa == null)
         {
             return;
         }
 
-        var draggedTarefa = payload as Tarefa;
-        var targetTarefa = BindingContext as Tarefa;
-
-        if (draggedTarefa != null && targetTarefa != null && draggedTarefa != targetTarefa)
-        {
-            ReorderCommand?.Execute((draggedTarefa, targetTarefa));
-        }
+        EditCommand?.Execute(_boundTarefa);
     }
 
     protected override void OnParentSet()
@@ -156,6 +177,7 @@ public partial class TarefaCardComponent : ContentView
             _boundTarefa = null;
         }
 
+        StopMoveCountdownAnimation();
         base.OnParentSet();
     }
 }
