@@ -5,6 +5,10 @@ namespace Ex07.Components;
 
 public partial class TarefaEditorPopup : ContentView
 {
+    private const double AndroidPopupVerticalMargin = 56;
+    private const double DefaultPopupVerticalMargin = 40;
+    private const double PopupMinimumHeight = 320;
+
     private static readonly BindableProperty.BindingPropertyChangedDelegate IsOpenChanged =
         static (bindable, _, newValue) => ((TarefaEditorPopup)bindable).HandleIsOpenChanged((bool)newValue);
 
@@ -32,6 +36,7 @@ public partial class TarefaEditorPopup : ContentView
     public TarefaEditorPopup()
     {
         InitializeComponent();
+        SizeChanged += OnPopupRootSizeChanged;
     }
 
     public event EventHandler? ConfirmRequested;
@@ -134,27 +139,82 @@ public partial class TarefaEditorPopup : ContentView
 
         MainThread.BeginInvokeOnMainThread(async () =>
         {
+            UpdatePopupLayout();
             await Task.Delay(120);
             TaskEditor?.Focus();
         });
     }
 
-    private static void ApplyChipStyle(Button button, string selectedCodigo)
+    private void OnPopupRootSizeChanged(object? sender, EventArgs e)
     {
-        var isSelected = button.CommandParameter is PrioridadeOpcao opcao && opcao.Codigo == selectedCodigo;
+        UpdatePopupLayout();
+    }
 
-        if (!isSelected)
+    private void UpdatePopupLayout()
+    {
+        if (PopupCard == null || Height <= 0)
         {
-            button.BackgroundColor = Colors.Transparent;
             return;
         }
 
-        button.BackgroundColor = selectedCodigo switch
+        var verticalMargin = DeviceInfo.Platform == DevicePlatform.Android
+            ? AndroidPopupVerticalMargin
+            : DefaultPopupVerticalMargin;
+
+        var availableHeight = Math.Max(PopupMinimumHeight, Height - verticalMargin);
+        PopupCard.MaximumHeightRequest = availableHeight;
+        PopupScroll.MaximumHeightRequest = DeviceInfo.Platform == DevicePlatform.Android
+            ? Math.Max(196, availableHeight - 118)
+            : Math.Max(180, availableHeight - 136);
+    }
+
+    private static void ApplyChipStyle(Button button, string selectedCodigo)
+    {
+        if (button.CommandParameter is not PrioridadeOpcao opcao)
         {
-            "A" => Color.FromArgb("#DC2626"),
-            "M" => Color.FromArgb("#F59E0B"),
-            "B" => Color.FromArgb("#16A34A"),
-            _ => Color.FromArgb("#2563EB")
+            return;
+        }
+
+        var isSelected = opcao.Codigo == selectedCodigo;
+        var palette = GetChipPalette(opcao.Codigo, isSelected);
+
+        button.BorderColor = palette.Border;
+        button.TextColor = palette.Text;
+        button.BackgroundColor = palette.Background;
+
+        button.Shadow = isSelected
+            ? new Shadow
+            {
+                Brush = new SolidColorBrush(palette.Shadow),
+                Opacity = 0.28f,
+                Radius = 14,
+                Offset = new Point(0, 6)
+            }
+            : new Shadow
+            {
+                Brush = Brush.Transparent,
+                Opacity = 0,
+                Radius = 0,
+                Offset = new Point(0, 0)
+            };
+    }
+
+    private static (Color Background, Color Border, Color Text, Color Shadow) GetChipPalette(string codigo, bool isSelected)
+    {
+        return codigo switch
+        {
+            "A" => isSelected
+                ? (Color.FromArgb("#DC2626"), Color.FromArgb("#FCA5A5"), Colors.White, Color.FromArgb("#DC2626"))
+                : (Color.FromArgb("#FFF1F2"), Color.FromArgb("#FECACA"), Color.FromArgb("#B91C1C"), Color.FromArgb("#FECACA")),
+            "M" => isSelected
+                ? (Color.FromArgb("#F59E0B"), Color.FromArgb("#FCD34D"), Colors.White, Color.FromArgb("#F59E0B"))
+                : (Color.FromArgb("#FFFBEB"), Color.FromArgb("#FDE68A"), Color.FromArgb("#B45309"), Color.FromArgb("#FDE68A")),
+            "B" => isSelected
+                ? (Color.FromArgb("#16A34A"), Color.FromArgb("#86EFAC"), Colors.White, Color.FromArgb("#16A34A"))
+                : (Color.FromArgb("#F0FDF4"), Color.FromArgb("#BBF7D0"), Color.FromArgb("#166534"), Color.FromArgb("#BBF7D0")),
+            _ => isSelected
+                ? (Color.FromArgb("#2563EB"), Color.FromArgb("#93C5FD"), Colors.White, Color.FromArgb("#2563EB"))
+                : (Color.FromArgb("#EFF6FF"), Color.FromArgb("#BFDBFE"), Color.FromArgb("#1D4ED8"), Color.FromArgb("#BFDBFE"))
         };
     }
 }

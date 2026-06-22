@@ -1,31 +1,56 @@
-# Arquivo: `GEMINI.md`
+﻿# GEMINI.md
 
-## 🎯 Objetivo
-Atuar como especialista sênior em **.NET 9.0**, **MAUI** e **Supabase**, focando em arquitetura **MVVM** limpa e desacoplada.
+## Objetivo
+Guiar alteracoes no projeto `Ex07` com foco em .NET MAUI, experiencia mobile first e evolucao da arquitetura para SQLite local e sincronizacao futura com Supabase.
 
-## 🏗️ Padrões de Arquitetura
-1.  **MVVM Estrito**:
-    *   **Views**: Apenas XAML. O Code-behind deve conter apenas a injeção da ViewModel e `BindingContext`.
-    *   **ViewModels**: Devem usar `CommunityToolkit.Mvvm` para `[ObservableProperty]` e `[RelayCommand]`.
-    *   **Models**: Devem herdar de `Postgrest.Models.BaseModel` e usar atributos `[Table]` e `[Column]`.
-    *   **Services**: Única camada que acessa o `Supabase.Client`. Devem ser registrados como `Singleton`.
+## Estado de referencia
 
-## 🔩 Configurações Específicas (Stack Atualizada)
-*   **Supabase**: Usar as versões modernas do NuGet (Postgrest/GoTrue).
-*   **Configuração**: O `Supabase.Client` é injetado via `MauiProgram.cs` usando `SupabaseConfig` em `Utils`.
-*   **Realtime**: Usar `AutoConnectRealtime = true` nas `SupabaseOptions`.
-*   **Injeção de Dependência (DI)**: Sempre usar o construtor para receber Services em ViewModels e ViewModels em Views.
+- O app hoje usa persistencia local.
+- A UX e centrada em mobile first.
+- O curto prazo e consolidar SQLite como camada local.
+- O medio prazo e adicionar sincronizacao com Supabase sem perder o funcionamento offline.
 
-## 📝 Regras de Codificação
-*   **Nomenclatura**: Campos privados de Services em ViewModels devem usar o prefixo underline (ex: `_authService`).
-*   **Asincronismo**: Todas as chamadas de banco/auth devem ser `async Task` com `await`.
-*   **Commands**: No XAML, usar `{Binding MeuCommand}`. Na ViewModel, usar `[RelayCommand]` que gera automaticamente o sufixo `Command`.
-*   **Segurança**: Nunca hardcodear chaves no `MauiProgram`. Usar a classe `Utils/SupabaseConfig.cs`.
+## Padrões principais
 
-## 🛠️ Exemplo de Referência para Geração
-Quando eu pedir para criar uma funcionalidade, siga este fluxo:
-1. Criar/Ajustar a **Model** com atributos Postgrest.
-2. Criar o método no **Service** usando `_supabase.From<T>()` ou `_supabase.Auth`.
-3. Criar a **ViewModel** injetando o Service e expondo o `RelayCommand`.
-4. Criar a **View** XAML com os Bindings corretos.
-5. Lembrar de registrar no **MauiProgram.cs**.
+1. MVVM deve ser preservado.
+- Views devem permanecer leves e focadas em XAML.
+- Code-behind so pode coordenar eventos visuais e BindingContext.
+- Regras de negocio devem ficar em ViewModels, Services ou Repositories.
+
+2. Persistencia deve ser isolada.
+- A UI nao deve conhecer detalhes de SQLite ou de futura sincronizacao.
+- O acesso a dados deve passar por interfaces ou repositores claros.
+- O desenho precisa facilitar troca de origem de dados sem refatoracao ampla.
+
+3. Mobile first e a referencia de UX.
+- Priorizar legibilidade, toque facil, hierarquia visual e uso confortavel do teclado.
+- Quando houver conflito entre densidade e usabilidade, escolher usabilidade mobile.
+- Popup, lista e acoes rapidas devem ser testados em tela pequena.
+
+4. Supabase e fase futura.
+- Nao tratar Supabase como armazenamento principal atual.
+- Quando a sincronizacao entrar, ela deve atuar sobre a base local SQLite.
+- A camada remota deve ser pensada como sincronizacao, nao como dependencia obrigatoria para uso basico.
+
+## Regras de implementacao
+
+- Preferir componentes reutilizaveis em `Components/`.
+- Manter nomes de ViewModels e Commands consistentes com a acao que executam.
+- Evitar lancaamento de logica de banco para views.
+- Preservar compatibilidade com Android, que e a plataforma mais sensivel para a UX atual.
+- Ao mexer em popup ou teclado, revisar foco, altura util, rolagem e espaco seguro.
+
+## Fluxo recomendado para novas features
+
+1. Ajustar ou criar o modelo de dominio.
+2. Definir a interface de acesso a dados.
+3. Implementar a persistencia local.
+4. Expor comandos e estados na ViewModel.
+5. Conectar a View XAML com bindings simples e previsiveis.
+6. Planejar desde ja o impacto na futura sincronizacao com Supabase.
+
+## Diretrizes de manutencao
+
+- Nao reintroduzir premissas de Supabase como stack atual.
+- Documentacao e codigo devem refletir o estado real do projeto, nao o plano antigo.
+- Se surgir divergencia entre README, GEMINI e codigo, o codigo atual e a fonte de verdade para o estado presente.
