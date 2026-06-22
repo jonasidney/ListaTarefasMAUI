@@ -1,0 +1,196 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:local="clr-namespace:Ex07.Components"
+             xmlns:models="clr-namespace:Ex07.Models"
+             x:Class="Ex07.Components.TarefaEditorPopup"
+             x:Name="PopupRoot"
+             x:DataType="local:TarefaEditorPopup">
+
+    <Grid IsVisible="{Binding Source={x:Reference PopupRoot}, Path=IsOpen, x:DataType=local:TarefaEditorPopup}"
+          InputTransparent="False">
+        <BoxView BackgroundColor="#660F172A">
+            <BoxView.GestureRecognizers>
+                <TapGestureRecognizer Tapped="OnBackdropTapped"/>
+            </BoxView.GestureRecognizers>
+        </BoxView>
+
+        <Grid Padding="{OnPlatform Android='0,12,0,8', Default='0,18,0,12'}"
+              Margin="0"
+              VerticalOptions="Start"
+              HorizontalOptions="Fill"
+              MaximumWidthRequest="{OnIdiom Phone=620, Tablet=760}">
+            <Border x:Name="PopupCard"
+                    HorizontalOptions="FillAndExpand"
+                    VerticalOptions="Start"
+                    Margin="{OnIdiom Phone='0,0,0,0', Tablet='0'}"
+                    BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#1B283C}"
+                    Stroke="{AppThemeBinding Light=#DCE6F3, Dark=#33465F}"
+                    StrokeThickness="1"
+                    Padding="{OnPlatform Android='18,18,18,14', Default='{OnIdiom Phone=22,22,22,18, Tablet=32,26,32,24}'}">
+                <Border.StrokeShape>
+                    <RoundRectangle CornerRadius="{OnIdiom Phone='0,0,30,30', Tablet='24'}"/>
+                </Border.StrokeShape>
+                <Border.Shadow>
+                    <Shadow Brush="#0F172A"
+                            Opacity="0.20"
+                            Radius="30"
+                            Offset="0,14"/>
+                </Border.Shadow>
+
+                <Grid RowDefinitions="Auto,Auto,*"
+                      RowSpacing="{OnPlatform Android=14, Default=18}">
+                    <Border HorizontalOptions="Center"
+                            BackgroundColor="{AppThemeBinding Light=#C7D2E3, Dark=#54657F}"
+                            StrokeThickness="0"
+                            WidthRequest="52"
+                            HeightRequest="6"
+                            Margin="0,2,0,4">
+                        <Border.StrokeShape>
+                            <RoundRectangle CornerRadius="999"/>
+                        </Border.StrokeShape>
+                    </Border>
+
+                    <Grid Grid.Row="1"
+                          ColumnDefinitions="*,Auto"
+                          ColumnSpacing="18"
+                          Padding="4,0,4,0"
+                          VerticalOptions="Start">
+                        <VerticalStackLayout Spacing="2">
+                            <Label Text="{Binding Source={x:Reference PopupRoot}, Path=Title, x:DataType=local:TarefaEditorPopup}"
+                                   FontSize="{OnIdiom Phone=19, Tablet=20}"
+                                   FontAttributes="Bold"
+                                   VerticalOptions="Center"
+                                   TextColor="{AppThemeBinding Light=#0F172A, Dark=#F8FAFC}"/>
+                            <Label Text="Escreva com conforto e ajuste a prioridade antes de salvar."
+                                   FontSize="12"
+                                   TextColor="{AppThemeBinding Light=#64748B, Dark=#A8B4C7}"/>
+                        </VerticalStackLayout>
+
+                        <Button Grid.Column="1"
+                                Text="Cancelar"
+                                Clicked="OnCancelClicked"
+                                Padding="10,6"
+                                FontSize="12"
+                                FontAttributes="Bold"
+                                BackgroundColor="Transparent"
+                                TextColor="{AppThemeBinding Light=#64748B, Dark=#C5D0E0}"/>
+                    </Grid>
+
+                        <ScrollView x:Name="PopupScroll"
+                                Grid.Row="2"
+                                Orientation="Vertical"
+                                VerticalScrollBarVisibility="Never">
+                        <VerticalStackLayout Spacing="{OnPlatform Android=14, Default=18}"
+                                             Padding="{OnPlatform Android='0,0,0,26', Default='0,0,0,18'}"
+                                             HorizontalOptions="FillAndExpand">
+                            <Border BackgroundColor="{AppThemeBinding Light=#F8FBFF, Dark=#152033}"
+                                    Stroke="{AppThemeBinding Light=#DCE6F3, Dark=#33465F}"
+                                    StrokeThickness="1"
+                                    Margin="4,0,4,0"
+                                    Padding="{OnPlatform Android='14,10', Default='{OnIdiom Phone=16,12, Tablet=18,14}'}"
+                                    MinimumHeightRequest="{OnPlatform Android=148, Default=180}">
+                                <Border.StrokeShape>
+                                    <RoundRectangle CornerRadius="16"/>
+                                </Border.StrokeShape>
+                                <Editor x:Name="TaskEditor"
+                                        Text="{Binding Source={x:Reference PopupRoot}, Path=Texto, Mode=TwoWay, x:DataType=local:TarefaEditorPopup}"
+                                        Placeholder="Descreva a tarefa..."
+                                        AutoSize="TextChanges"
+                                        FontSize="{OnPlatform Android=15, Default=16}"
+                                        MinimumHeightRequest="{OnPlatform Android=136, Default='{OnIdiom Phone=170, Tablet=190}'}"
+                                        MaximumHeightRequest="{OnPlatform Android=188, Default='{OnIdiom Phone=240, Tablet=260}'}"
+                                        TextColor="{AppThemeBinding Light=#0F172A, Dark=#F8FAFC}"
+                                        PlaceholderColor="{AppThemeBinding Light=#94A3B8, Dark=#6B7280}"/>
+                            </Border>
+
+                            <Grid Padding="{OnPlatform Android='4,0,4,12', Default='4,0,4,8'}"
+                                  ColumnDefinitions="*,Auto"
+                                  RowDefinitions="Auto,Auto"
+                                  ColumnSpacing="12"
+                                  RowSpacing="{OnPlatform Android=8, Default=10}">
+                                <Label Text="Prioridade"
+                                       Grid.Row="0"
+                                       Grid.Column="0"
+                                       FontSize="12"
+                                       FontAttributes="Bold"
+                                       TextColor="{AppThemeBinding Light=#526277, Dark=#C5D0E0}"/>
+
+                                <HorizontalStackLayout x:Name="PriorityChipsHost"
+                                                       Grid.Row="1"
+                                                       Grid.Column="0"
+                                                       Spacing="10"
+                                                       BindableLayout.ItemsSource="{Binding Source={x:Reference PopupRoot}, Path=Prioridades, x:DataType=local:TarefaEditorPopup}">
+                                    <BindableLayout.ItemTemplate>
+                                        <DataTemplate x:DataType="models:PrioridadeOpcao">
+                                            <Button Text="{Binding Descricao}"
+                                                    Clicked="OnPriorityChipClicked"
+                                                    CommandParameter="{Binding .}"
+                                                    Padding="{OnPlatform Android='14,9', Default='16,10'}"
+                                                    FontSize="13"
+                                                    FontAttributes="Bold"
+                                                    CornerRadius="16"
+                                                    MinimumHeightRequest="{OnPlatform Android=42, Default=46}"
+                                                    BackgroundColor="#12FFFFFF"
+                                                    BorderColor="#25FFFFFF"
+                                                    BorderWidth="1"
+                                                    TextColor="{AppThemeBinding Light=#334155, Dark=#D7E0EC}">
+                                                <Button.Shadow>
+                                                    <Shadow Brush="#000000"
+                                                            Opacity="0"
+                                                            Radius="0"
+                                                            Offset="0,0"/>
+                                                </Button.Shadow>
+                                                <VisualStateManager.VisualStateGroups>
+                                                    <VisualStateGroupList>
+                                                        <VisualStateGroup x:Name="CommonStates">
+                                                            <VisualState x:Name="Normal"/>
+                                                            <VisualState x:Name="Pressed">
+                                                                <VisualState.Setters>
+                                                                    <Setter Property="Scale" Value="0.98"/>
+                                                                </VisualState.Setters>
+                                                            </VisualState>
+                                                        </VisualStateGroup>
+                                                    </VisualStateGroupList>
+                                                </VisualStateManager.VisualStateGroups>
+                                            </Button>
+                                        </DataTemplate>
+                                    </BindableLayout.ItemTemplate>
+                                </HorizontalStackLayout>
+
+                                <Button Grid.Row="1"
+                                        Grid.Column="1"
+                                        Text="Salvar"
+                                        Clicked="OnConfirmClicked"
+                                        IsEnabled="{Binding Source={x:Reference PopupRoot}, Path=IsConfirmEnabled, x:DataType=local:TarefaEditorPopup}"
+                                        VerticalOptions="Center"
+                                        Padding="{OnPlatform Android='16,10', Default='18,12'}"
+                                        MinimumHeightRequest="{OnPlatform Android=42, Default=46}"
+                                        FontSize="14"
+                                        FontAttributes="Bold"
+                                        CornerRadius="16"
+                                        BackgroundColor="{AppThemeBinding Light=#2563EB, Dark=#3B82F6}"
+                                        TextColor="White"
+                                        SemanticProperties.Description="Salvar tarefa">
+                                    <Button.Shadow>
+                                        <Shadow Brush="#1D4ED8"
+                                                Opacity="0.22"
+                                                Radius="12"
+                                                Offset="0,5"/>
+                                    </Button.Shadow>
+                                    <Button.Triggers>
+                                        <DataTrigger TargetType="Button"
+                                                     Binding="{Binding Source={x:Reference PopupRoot}, Path=IsConfirmEnabled, x:DataType=local:TarefaEditorPopup}"
+                                                     Value="False">
+                                            <Setter Property="Opacity" Value="0.45"/>
+                                        </DataTrigger>
+                                    </Button.Triggers>
+                                </Button>
+                            </Grid>
+                        </VerticalStackLayout>
+                    </ScrollView>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</ContentView>

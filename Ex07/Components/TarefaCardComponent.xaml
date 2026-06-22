@@ -1,0 +1,176 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<SwipeView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+           xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+           x:Class="Ex07.Components.TarefaCardComponent"
+           x:Name="CardRoot"
+           xmlns:models="clr-namespace:Ex07.Models"
+           xmlns:local="clr-namespace:Ex07.Components"
+           x:DataType="models:Tarefa">
+
+    <SwipeView.RightItems>
+        <SwipeItems Mode="Reveal" SwipeBehaviorOnInvoked="RemainOpen">
+            <SwipeItem Text="Excluir"
+                       BackgroundColor="#DC3545"
+                       Command="{Binding Source={x:Reference CardRoot}, Path=DeleteCommand, x:DataType=local:TarefaCardComponent}"
+                       CommandParameter="{Binding .}"/>
+        </SwipeItems>
+    </SwipeView.RightItems>
+
+    <Border x:Name="CardContent"
+            Margin="0,6"
+            Padding="{OnIdiom Phone='14,12', Tablet='18,14'}"
+            BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#1F2735}"
+            Stroke="{AppThemeBinding Light=#D7E0EC, Dark=#32415B}"
+            StrokeThickness="1">
+        <Border.StrokeShape>
+            <RoundRectangle CornerRadius="12"/>
+        </Border.StrokeShape>
+
+        <Grid ColumnDefinitions="Auto,*,Auto"
+              RowDefinitions="Auto,Auto,Auto,Auto"
+              ColumnSpacing="12"
+              RowSpacing="6">
+            <CheckBox Grid.RowSpan="2"
+                      IsChecked="{Binding Concluida, Mode=TwoWay}"
+                      Color="{StaticResource Primary}"
+                      VerticalOptions="Start"
+                      Margin="0,2,0,0"
+                      MinimumHeightRequest="32"
+                      MinimumWidthRequest="32"
+                      SemanticProperties.Description="Marcar tarefa como concluída ou pendente"/>
+
+            <Label x:Name="TaskTitleLabel"
+                   Grid.Column="1"
+                   Text="{Binding Nome}"
+                   FontSize="{OnIdiom Phone=17, Tablet=19}"
+                   FontAttributes="Bold"
+                   LineBreakMode="TailTruncation"
+                   MaxLines="1"
+                   TextColor="{AppThemeBinding Light=#0F172A, Dark=#F8FAFC}"
+                   SemanticProperties.HeadingLevel="Level2">
+                <Label.GestureRecognizers>
+                    <TapGestureRecognizer Tapped="OnEditTapped"/>
+                </Label.GestureRecognizers>
+                <Label.Triggers>
+                    <DataTrigger TargetType="Label" Binding="{Binding Concluida}" Value="True">
+                        <Setter Property="TextColor" Value="{AppThemeBinding Light=#6B7280, Dark=#94A3B8}"/>
+                        <Setter Property="TextDecorations" Value="Strikethrough"/>
+                    </DataTrigger>
+                </Label.Triggers>
+            </Label>
+
+            <HorizontalStackLayout Grid.Column="1"
+                                   Grid.Row="1"
+                                   Spacing="8"
+                                   VerticalOptions="Center">
+                <Border x:Name="StatusBadge"
+                        IsVisible="{Binding Concluida}"
+                        BackgroundColor="#DCFCE7"
+                        StrokeThickness="0"
+                        Padding="8,2">
+                    <Border.StrokeShape>
+                        <RoundRectangle CornerRadius="99"/>
+                    </Border.StrokeShape>
+                    <Label Text="CONCLUÍDA"
+                           FontSize="10"
+                           FontAttributes="Bold"
+                           TextColor="#15803D"/>
+                </Border>
+
+                <Label FontSize="{OnIdiom Phone=12, Tablet=13}"
+                       Text="{Binding DescricaoData}"
+                       LineBreakMode="TailTruncation"
+                       TextColor="{AppThemeBinding Light=#475569, Dark=#B6C2D1}"/>
+            </HorizontalStackLayout>
+
+            <VerticalStackLayout Grid.Column="2"
+                                 Grid.RowSpan="2"
+                                 Spacing="8"
+                                 VerticalOptions="Start"
+                                 HorizontalOptions="End">
+                <Border x:Name="PriorityBadge"
+                        Padding="10,3"
+                        StrokeThickness="0"
+                        HorizontalOptions="End"
+                        SemanticProperties.Description="{Binding PrioridadeDescricao, StringFormat='Prioridade {0}'}">
+                    <Border.StrokeShape>
+                        <RoundRectangle CornerRadius="99"/>
+                    </Border.StrokeShape>
+                    <Label Text="{Binding PrioridadeDescricao}"
+                           FontSize="11"
+                           FontAttributes="Bold"
+                           HorizontalTextAlignment="Center"
+                           VerticalTextAlignment="Center">
+                        <Label.Triggers>
+                            <DataTrigger TargetType="Label" Binding="{Binding Prioridade}" Value="A">
+                                <Setter Property="TextColor" Value="White"/>
+                            </DataTrigger>
+                            <DataTrigger TargetType="Label" Binding="{Binding Prioridade}" Value="M">
+                                <Setter Property="TextColor" Value="#0F172A"/>
+                            </DataTrigger>
+                            <DataTrigger TargetType="Label" Binding="{Binding Prioridade}" Value="B">
+                                <Setter Property="TextColor" Value="White"/>
+                            </DataTrigger>
+                        </Label.Triggers>
+                    </Label>
+                    <Border.Triggers>
+                        <DataTrigger TargetType="Border" Binding="{Binding Prioridade}" Value="A">
+                            <Setter Property="BackgroundColor" Value="#DC2626"/>
+                        </DataTrigger>
+                        <DataTrigger TargetType="Border" Binding="{Binding Prioridade}" Value="M">
+                            <Setter Property="BackgroundColor" Value="#FACC15"/>
+                        </DataTrigger>
+                        <DataTrigger TargetType="Border" Binding="{Binding Prioridade}" Value="B">
+                            <Setter Property="BackgroundColor" Value="#22C55E"/>
+                        </DataTrigger>
+                    </Border.Triggers>
+                </Border>
+            </VerticalStackLayout>
+
+            <Border x:Name="MoveFeedbackPanel"
+                    Grid.Row="2"
+                    Grid.ColumnSpan="3"
+                    IsVisible="{Binding MovendoParaConcluida}"
+                    BackgroundColor="{AppThemeBinding Light=#EFF6FF, Dark=#1E3A5F}"
+                    StrokeThickness="0"
+                    Padding="10,8">
+                <Border.StrokeShape>
+                    <RoundRectangle CornerRadius="10"/>
+                </Border.StrokeShape>
+
+                <Grid ColumnDefinitions="*,Auto"
+                      ColumnSpacing="10">
+                    <Label Text="Movendo para concluídas..."
+                           FontSize="12"
+                           VerticalOptions="Center"
+                           TextColor="{AppThemeBinding Light=#1D4ED8, Dark=#BFDBFE}"/>
+                    <Button Grid.Column="1"
+                            Text="Desfazer"
+                            Clicked="OnUndoClicked"
+                            FontSize="11"
+                            FontAttributes="Bold"
+                            Padding="10,4"
+                            CornerRadius="8"
+                            MinimumHeightRequest="36"
+                            BackgroundColor="{AppThemeBinding Light=#DBEAFE, Dark=#284B73}"
+                            TextColor="{AppThemeBinding Light=#1D4ED8, Dark=#DBEAFE}"
+                            SemanticProperties.Hint="Cancela a conclusão antes do fim do temporizador"/>
+                </Grid>
+            </Border>
+
+            <Grid Grid.Row="3"
+                  Grid.ColumnSpan="3"
+                  ColumnDefinitions="*"
+                  RowDefinitions="Auto,Auto"
+                  Margin="0,2,0,0">
+                <ProgressBar x:Name="MoveTimerBar"
+                             Grid.Row="1"
+                             IsVisible="{Binding MovendoParaConcluida}"
+                             Progress="0"
+                             HeightRequest="4"
+                             BackgroundColor="{AppThemeBinding Light=#E5E7EB, Dark=#2B364A}"
+                             ProgressColor="#2563EB"/>
+            </Grid>
+        </Grid>
+    </Border>
+</SwipeView>
